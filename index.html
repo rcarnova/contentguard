@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Epassi — Demo Context Engineering</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #FAF8F4; color: #1a1a18; padding: 2rem; }
+  .demo { max-width: 900px; margin: 0 auto; }
+  .act-nav { display: flex; gap: 8px; margin-bottom: 2rem; flex-wrap: wrap; }
+  .act-btn { padding: 8px 18px; border-radius: 8px; border: 0.5px solid #ccc; background: transparent; color: #666; font-size: 14px; cursor: pointer; transition: all 0.15s; }
+  .act-btn.active { background: #E85C0D; color: #fff; border-color: #E85C0D; }
+  .act-btn:hover:not(.active) { background: #f0ede8; }
+  .act { display: none; }
+  .act.visible { display: block; }
+  .label { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #999; margin-bottom: 6px; }
+  .card { background: #fff; border: 0.5px solid #e0ddd8; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 15px; font-weight: 500; color: #1a1a18; margin-bottom: 10px; }
+  .value-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 500; margin: 3px; }
+  .v-orange { background: #FEF0E6; color: #B84200; }
+  .v-purple { background: #EEEDFE; color: #3C3489; }
+  .v-teal { background: #E1F5EE; color: #0F6E56; }
+  .v-brown { background: #F3EDE8; color: #5A3520; }
+  .post-box { background: #f5f2ed; border-radius: 8px; padding: 1rem 1.25rem; font-size: 14px; line-height: 1.7; color: #1a1a18; border-left: 3px solid #E85C0D; }
+  .analysis-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+  .score-card { background: #fff; border: 0.5px solid #e0ddd8; border-radius: 8px; padding: 1rem; }
+  .score-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .score-val { font-size: 22px; font-weight: 500; }
+  .score-ok { color: #1D9E75; }
+  .score-warn { color: #BA7517; }
+  .score-ko { color: #A32D2D; }
+  .insight { display: flex; gap: 10px; padding: 10px 14px; border-radius: 8px; margin: 6px 0; font-size: 13px; line-height: 1.6; }
+  .insight-ok { background: #E1F5EE; color: #085041; }
+  .insight-warn { background: #FAEEDA; color: #633806; }
+  .insight-ko { background: #FCEBEB; color: #501313; }
+  .insight-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+  .rewrite-box { background: #fff; border: 2px solid #E85C0D; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .rewrite-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #E85C0D; margin-bottom: 10px; }
+  .context-section { margin-bottom: 1.5rem; }
+  .section-head { font-size: 13px; font-weight: 500; color: #666; border-bottom: 0.5px solid #e0ddd8; padding-bottom: 6px; margin-bottom: 12px; }
+  .tone-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tone-row { font-size: 13px; }
+  .tone-key { color: #666; margin-bottom: 2px; }
+  .tone-bar-wrap { background: #f0ede8; border-radius: 4px; height: 6px; }
+  .tone-bar { height: 6px; border-radius: 4px; background: #E85C0D; }
+  .tone-ends { display: flex; justify-content: space-between; font-size: 11px; color: #aaa; margin-top: 2px; }
+  .delta { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; padding: 8px 12px; background: #f5f2ed; border-radius: 8px; margin: 4px 0; }
+  .delta-label { color: #666; flex-shrink: 0; min-width: 130px; }
+  .tag-ok { color: #1D9E75; font-weight: 500; }
+  .tag-fix { color: #A32D2D; font-weight: 500; }
+  h2 { font-size: 18px; font-weight: 500; color: #1a1a18; margin-bottom: 6px; }
+  .subtitle { font-size: 14px; color: #666; margin-bottom: 1.5rem; line-height: 1.6; }
+  .nav-footer { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
+  .next-btn { padding: 9px 20px; background: #E85C0D; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  .next-btn:hover { background: #c94f0a; }
+  .carousel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .slide-card { border-radius: 10px; border: 0.5px solid #e0ddd8; overflow: hidden; cursor: pointer; transition: box-shadow 0.15s; }
+  .slide-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .slide-card.selected { border: 2px solid #E85C0D; }
+  .slide-preview { background: #1a1a18; padding: 1rem; min-height: 110px; display: flex; flex-direction: column; justify-content: center; position: relative; }
+  .slide-preview.light { background: #FAF8F4; }
+  .slide-num { font-size: 10px; color: #888; position: absolute; top: 8px; right: 10px; }
+  .slide-headline { font-size: 13px; font-weight: 600; color: #fff; line-height: 1.4; }
+  .slide-preview.light .slide-headline { color: #1a1a18; }
+  .slide-stat { font-size: 26px; font-weight: 700; color: #E85C0D; line-height: 1; margin-bottom: 4px; }
+  .slide-sub { font-size: 11px; color: #bbb; line-height: 1.4; }
+  .slide-preview.light .slide-sub { color: #888; }
+  .slide-footer { padding: 8px 10px; background: #fff; }
+  .slide-title { font-size: 12px; font-weight: 500; color: #1a1a18; }
+  .slide-status { font-size: 11px; margin-top: 2px; }
+  .status-ok { color: #1D9E75; }
+  .status-warn { color: #BA7517; }
+  .status-ko { color: #A32D2D; }
+  .slide-detail { background: #fff; border: 0.5px solid #e0ddd8; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .slide-detail-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 0.5px solid #f0ede8; }
+  .slide-badge { width: 32px; height: 32px; border-radius: 50%; background: #E85C0D; color: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .slide-detail-title { font-size: 15px; font-weight: 500; color: #1a1a18; }
+  .slide-detail-sub { font-size: 12px; color: #888; margin-top: 2px; }
+  .improvement-box { background: #FEF0E6; border-radius: 8px; padding: 1rem 1.25rem; margin-top: 10px; }
+  .improvement-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #B84200; margin-bottom: 8px; }
+  .improvement-text { font-size: 13px; line-height: 1.7; color: #5A2800; font-style: italic; }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="act-nav">
+    <button class="act-btn active" onclick="showAct(1)">Atto 1 — Senza contesto</button>
+    <button class="act-btn" onclick="showAct(2)">Atto 2 — Il context layer</button>
+    <button class="act-btn" onclick="showAct(3)">Atto 3 — Con contesto</button>
+    <button class="act-btn" onclick="showAct(4)">Atto 4 — Analisi carosello</button>
+  </div>
+
+  <!-- ATTO 1 -->
+  <div class="act visible" id="act1">
+    <h2>Cosa succede senza contesto</h2>
+    <p class="subtitle">Il post LinkedIn analizzato da Claude senza nessuna istruzione sul brand. Risultato: tecnicamente corretto, ma potrebbe essere di qualsiasi azienda welfare.</p>
+    <div class="card">
+      <div class="label">Post originale — Epassi Italia LinkedIn</div>
+      <div class="post-box">Il rapporto tra giovani generazioni (Gen Z in particolare) e lavoro è uno dei cambiamenti più rilevanti per chi si occupa oggi di persone e organizzazioni lavorative. I dati del IX Rapporto Censis–Eudaimon lo confermano: l'89,9% dei lavoratori tra i 18 e i 34 anni considera il wellbeing aziendale imprescindibile, il 90,7% considera il tempo per il proprio benessere un diritto fondamentale, il 40% vede nel job hopping uno strumento per crescere economicamente, il 42,6% sceglierebbe un'azienda in linea con i propri valori anche a fronte di una retribuzione inferiore. Per le aziende, questo significa ripensare il welfare non come contenitore di benefit, ma come leva strategica per attrarre e coinvolgere i talenti.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Analisi generica (Claude senza contesto)</div>
+      <div class="analysis-row">
+        <div class="score-card"><div class="score-label">Dati citati</div><div class="score-val score-ok">OK</div></div>
+        <div class="score-card"><div class="score-label">Tono brand Epassi</div><div class="score-val score-ko">Assente</div></div>
+        <div class="score-card"><div class="score-label">Valori riconoscibili</div><div class="score-val score-ko">0 / 4</div></div>
+        <div class="score-card"><div class="score-label">CTA energizzante</div><div class="score-val score-warn">Debole</div></div>
+      </div>
+      <div class="insight insight-warn"><span class="insight-icon">&#9888;</span> Il post comunica fatti corretti ma non posiziona Epassi come "benefit and experience platform for an enriched everyday life". È un contenuto che potrebbe pubblicare chiunque nel settore HR.</div>
+      <div class="insight insight-ko"><span class="insight-icon">&#9888;</span> Nessuno dei 4 valori core (dare to care, grow together, deliver with purpose, champion customer success) è riconoscibile nel tono o nella struttura del messaggio.</div>
+      <div class="insight insight-ko"><span class="insight-icon">&#9888;</span> Il registro è prevalentemente analitico e distaccato — non riflette il profilo "70% formale, 90% respectful, 80% serious, 70% enthusiastic" previsto dal brand book per il canale social/pubblico.</div>
+    </div>
+    <div class="nav-footer"><button class="next-btn" onclick="showAct(2)">Vedi il context layer &#8594;</button></div>
+  </div>
+
+  <!-- ATTO 2 -->
+  <div class="act" id="act2">
+    <h2>Il cultural context layer</h2>
+    <p class="subtitle">Questo è il "system prompt" distillato dal brand book. Non è un template — è la costituzione del brand operazionalizzata per Claude.</p>
+    <div class="card">
+      <div class="context-section">
+        <div class="section-head">Identità — chi è Epassi</div>
+        <p style="font-size:13px;color:#1a1a18;line-height:1.7;margin-bottom:8px;">Epassi è una <strong>benefit and experience platform for an enriched everyday life</strong>. Fondata a Helsinki nel 2007, oggi presente in 10 paesi europei, serve 50.000+ employer e 36 milioni di dipendenti. Tagline ufficiale: <em>Boosting everyday wellbeing.</em></p>
+        <p style="font-size:13px;color:#1a1a18;line-height:1.7;">Customer promise: <em>Empowering you to be the best version of yourself.</em></p>
+      </div>
+      <div class="context-section">
+        <div class="section-head">I 4 valori — operazionalizzati</div>
+        <div style="margin-bottom:6px;"><span class="value-chip v-orange">We dare to care</span><span style="font-size:12px;color:#888;display:block;margin:4px 0 0 4px;">Nel contenuto significa: mostrare empatia reale, non citare solo dati. Parlare alle persone, non dei dati.</span></div>
+        <div style="margin-bottom:6px;"><span class="value-chip v-purple">We grow together</span><span style="font-size:12px;color:#888;display:block;margin:4px 0 0 4px;">Nel contenuto significa: invitare alla conversazione, condividere insight, non predicare.</span></div>
+        <div style="margin-bottom:6px;"><span class="value-chip v-teal">We deliver with purpose</span><span style="font-size:12px;color:#888;display:block;margin:4px 0 0 4px;">Nel contenuto significa: ogni post deve avere un'intenzione chiara. Dati e insight usati per guidare all'azione.</span></div>
+        <div><span class="value-chip v-brown">We champion customer success</span><span style="font-size:12px;color:#888;display:block;margin:4px 0 0 4px;">Nel contenuto significa: la prospettiva è sempre quella del beneficio per employer e dipendenti, non del prodotto.</span></div>
+      </div>
+      <div class="context-section">
+        <div class="section-head">Profilo di tono — canale social/pubblico</div>
+        <div class="tone-grid">
+          <div class="tone-row"><div class="tone-key">Formale vs Casual</div><div class="tone-bar-wrap"><div class="tone-bar" style="width:70%"></div></div><div class="tone-ends"><span>Formale 70%</span><span>Casual 30%</span></div></div>
+          <div class="tone-row"><div class="tone-key">Rispettoso vs Irriverente</div><div class="tone-bar-wrap"><div class="tone-bar" style="width:90%"></div></div><div class="tone-ends"><span>Rispettoso 90%</span><span>Irriverente 10%</span></div></div>
+          <div class="tone-row"><div class="tone-key">Serio vs Giocoso</div><div class="tone-bar-wrap"><div class="tone-bar" style="width:80%"></div></div><div class="tone-ends"><span>Serio 80%</span><span>Giocoso 20%</span></div></div>
+          <div class="tone-row"><div class="tone-key">Fattuale vs Entusiasta</div><div class="tone-bar-wrap"><div class="tone-bar" style="width:30%"></div></div><div class="tone-ends"><span>Fattuale 30%</span><span>Entusiasta 70%</span></div></div>
+        </div>
+      </div>
+      <div class="context-section">
+        <div class="section-head">Regole editoriali</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="delta"><span class="delta-label">Nome brand</span><span class="tag-ok">Sempre "Epassi" — sentence case, mai EPASSI o epassi</span></div>
+          <div class="delta"><span class="delta-label">Tono social (employer)</span><span class="tag-ok">Emphasis su "Value &amp; Information"</span></div>
+          <div class="delta"><span class="delta-label">Personalità</span><span class="tag-ok">Caring, forward-looking, energising, reliable</span></div>
+          <div class="delta"><span class="delta-label">CTA social employer</span><span class="tag-ok">Es: "Make the work a better place"</span></div>
+          <div class="delta"><span class="delta-label">Adattamento locale</span><span class="tag-ok">Permessa leggera variazione di formalità per il mercato italiano</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-footer"><button class="next-btn" onclick="showAct(3)">Vedi il risultato &#8594;</button></div>
+  </div>
+
+  <!-- ATTO 3 -->
+  <div class="act" id="act3">
+    <h2>Lo stesso post — con il context layer attivo</h2>
+    <p class="subtitle">Claude riscrive il post partendo dagli stessi dati Censis, ma ora il brand parla con la sua voce. Confronta le differenze chiave.</p>
+    <div class="rewrite-box">
+      <div class="rewrite-label">Post riscritto con context layer Epassi</div>
+      <div style="font-size:14px;line-height:1.8;color:#1a1a18;">
+        Il lavoro sta cambiando — e la Gen Z lo sta dicendo ad alta voce.<br><br>
+        I dati del IX Rapporto Censis–Eudaimon, la ricerca sul welfare che realizziamo ogni anno con il Censis, parlano chiaro: l'89,9% dei lavoratori tra i 18 e i 34 anni considera il wellbeing aziendale imprescindibile. Il 42,6% sceglierebbe un'azienda in linea con i propri valori anche rinunciando a parte della retribuzione.<br><br>
+        Non cercano solo uno stipendio. Cercano un posto dove <em>stare bene, crescere, essere sé stessi</em>.<br><br>
+        Per le aziende, questo è un invito a ripensare il welfare come vera leva strategica — non un benefit da elencare in un'e-mail di onboarding, ma un segnale concreto di come ci si prende cura delle persone ogni giorno.<br><br>
+        Noi lo chiamiamo <em>boosting everyday wellbeing</em>. E crediamo che valga per tutti — dipendenti, employer, e chiunque voglia costruire organizzazioni che durino.<br><br>
+        Quali sono le leve che secondo voi funzionano davvero, oggi?
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Cosa è cambiato — analisi differenziale</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="delta"><span class="delta-label">Apertura</span><span class="tag-ok">Coinvolgente e diretta — non parte dal dato ma dall'insight umano</span></div>
+        <div class="delta"><span class="delta-label">Valori riconoscibili</span><span class="tag-ok">4 / 4 presenti (care, purpose, empowerment, insieme)</span></div>
+        <div class="delta"><span class="delta-label">Brand tagline</span><span class="tag-ok">"Boosting everyday wellbeing" integrata naturalmente</span></div>
+        <div class="delta"><span class="delta-label">Tono entusiasta</span><span class="tag-ok">Energia e calore presenti senza diventare promozionale</span></div>
+        <div class="delta"><span class="delta-label">CTA</span><span class="tag-ok">Domanda aperta — invita alla conversazione (grow together)</span></div>
+        <div class="delta"><span class="delta-label">Dati Censis</span><span class="tag-ok">Mantenuti e valorizzati, non solo elencati</span></div>
+        <div class="delta"><span class="delta-label">Nome brand</span><span class="tag-ok">Usato in sentence case corretto</span></div>
+      </div>
+    </div>
+    <div class="insight insight-ok"><span class="insight-icon">&#10003;</span> Il context layer trasforma Claude da strumento generico a "collega che conosce il brand". Ogni contenuto prodotto è verificabile rispetto ai valori — non come checklist, ma come cultura incorporata nel processo.</div>
+    <div class="nav-footer"><button class="next-btn" onclick="showAct(4)">Analisi carosello &#8594;</button></div>
+  </div>
+
+  <!-- ATTO 4 -->
+  <div class="act" id="act4">
+    <h2>Analisi del carosello slide per slide</h2>
+    <p class="subtitle">Il carosello che accompagna il post. Ogni slide valutata rispetto al context layer Epassi — cosa funziona, cosa si può rafforzare. Clicca una slide per il dettaglio.</p>
+    <div class="carousel-grid">
+      <div class="slide-card" id="sc1" onclick="selectSlide(1)">
+        <div class="slide-preview">
+          <span class="slide-num">1 / 6</span>
+          <div class="slide-headline">Gen Z e lavoro, una generazione attenta al benessere.</div>
+          <div class="slide-sub" style="margin-top:6px;">Dati dal IX Rapporto Censis–Eudaimon</div>
+        </div>
+        <div class="slide-footer"><div class="slide-title">Cover</div><div class="slide-status status-warn">&#9679; Parzialmente allineata</div></div>
+      </div>
+      <div class="slide-card" id="sc2" onclick="selectSlide(2)">
+        <div class="slide-preview">
+          <span class="slide-num">2 / 6</span>
+          <div class="slide-stat">89,9%</div>
+          <div class="slide-headline">Il benessere non è un benefit extra.</div>
+          <div class="slide-sub">dei 18–34enni considera il wellbeing imprescindibile</div>
+        </div>
+        <div class="slide-footer"><div class="slide-title">Dato principale</div><div class="slide-status status-ok">&#9679; Ben allineata</div></div>
+      </div>
+      <div class="slide-card" id="sc3" onclick="selectSlide(3)">
+        <div class="slide-preview">
+          <span class="slide-num">3 / 6</span>
+          <div class="slide-stat">42,6%</div>
+          <div class="slide-sub">preferirebbe lavorare in un'azienda di cui condivide i valori, anche a retribuzione inferiore</div>
+        </div>
+        <div class="slide-footer"><div class="slide-title">Dato valori</div><div class="slide-status status-ok">&#9679; Ben allineata</div></div>
+      </div>
+      <div class="slide-card" id="sc4" onclick="selectSlide(4)">
+        <div class="slide-preview light">
+          <span class="slide-num">4 / 6</span>
+          <div class="slide-headline">Cosa dicono gli insight?</div>
+          <div class="slide-sub" style="margin-top:6px;">tempo · valori · cura · libertà di scelta</div>
+        </div>
+        <div class="slide-footer"><div class="slide-title">Insight sintesi</div><div class="slide-status status-ko">&#9679; Da rafforzare</div></div>
+      </div>
+      <div class="slide-card" id="sc5" onclick="selectSlide(5)">
+        <div class="slide-preview light">
+          <span class="slide-num">5 / 6</span>
+          <div class="slide-headline">Le aziende che sapranno offrire un welfare a misura di persona saranno quelle in cui i lavoratori vorranno restare.</div>
+        </div>
+        <div class="slide-footer"><div class="slide-title">Implicazione strategica</div><div class="slide-status status-warn">&#9679; Parzialmente allineata</div></div>
+      </div>
+      <div class="slide-card" id="sc6" onclick="selectSlide(6)">
+        <div class="slide-preview">
+          <span class="slide-num">6 / 6</span>
+          <div class="slide-headline">Un welfare che funziona quando serve davvero, nella vita reale delle persone.</div>
+          <div class="slide-sub" style="margin-top:6px;">Vuoi saperne di più?</div>
+        </div>
+        <div class="slide-footer"><div class="slide-title">CTA finale</div><div class="slide-status status-ko">&#9679; Da rafforzare</div></div>
+      </div>
+    </div>
+    <div id="slide-detail-area"></div>
+  </div>
+</div>
+
+<script>
+  var slideData = {
+    1: {
+      title: "Cover — titolo carosello",
+      sub: "Prima impressione, apertura della narrazione",
+      checks: [
+        { ok: true, text: "Il tema è rilevante e centrato sul pubblico employer" },
+        { ok: true, text: "Tono rispettoso e formale — coerente con il profilo brand" },
+        { ok: false, text: "Non emerge la voce Epassi — potrebbe essere la copertina di qualsiasi report HR" },
+        { ok: null, text: "Manca un aggancio emotivo — il brand book chiede aperture 'energising'" }
+      ],
+      improvement: "Gen Z e lavoro: quello che i numeri ci stanno chiedendo di cambiare.\nDati dal IX Rapporto Censis–Eudaimon, la ricerca annuale sul welfare che realizziamo insieme."
+    },
+    2: {
+      title: "Slide dato principale — 89,9%",
+      sub: "Impatto visivo forte, messaggio chiaro",
+      checks: [
+        { ok: true, text: "Dato d'impatto presentato con chiarezza visiva" },
+        { ok: true, text: "Il headline 'Il benessere non è un benefit extra' è assertivo e vicino al tono brand" },
+        { ok: true, text: "Coerente con il valore 'We dare to care' — prende posizione" },
+        { ok: true, text: "Registro formale ma diretto — ben calibrato per employer/pubblico" }
+      ],
+      improvement: null
+    },
+    3: {
+      title: "Slide dato valori — 42,6%",
+      sub: "Connessione tra dati e identità aziendale",
+      checks: [
+        { ok: true, text: "Dato molto forte per il target employer — parla direttamente alla sfida di attraction" },
+        { ok: true, text: "Il concetto di 'valori condivisi' risuona con 'We champion customer success'" },
+        { ok: true, text: "Struttura visiva pulita e leggibile" },
+        { ok: null, text: "Opportunità persa: non collega esplicitamente questo dato alla proposta Epassi" }
+      ],
+      improvement: "42,6% sceglierebbe un'azienda in linea con i propri valori — anche a retribuzione inferiore.\nIl welfare è il modo più concreto per rendere visibili quei valori ogni giorno."
+    },
+    4: {
+      title: "Slide insight sintesi",
+      sub: "Raccolta dei temi emersi dai dati",
+      checks: [
+        { ok: null, text: "I quattro concetti (tempo, valori, cura, libertà di scelta) sono giusti ma presentati come lista piatta" },
+        { ok: false, text: "Manca energia narrativa — il brand book chiede tono 'energising' anche nei momenti di sintesi" },
+        { ok: false, text: "Non c'è una frase che connette questi insight alla promessa Epassi" },
+        { ok: false, text: "Visivamente rischia di sembrare una slide di presentazione aziendale generica" }
+      ],
+      improvement: "La Gen Z non chiede privilegi. Chiede di lavorare in un posto che la tratti come una persona intera.\nTempo. Valori. Cura. Libertà di scelta. Sono le fondamenta di un welfare che funziona davvero."
+    },
+    5: {
+      title: "Slide implicazione strategica",
+      sub: "Il take-away per il decision maker",
+      checks: [
+        { ok: true, text: "Il messaggio strategico è corretto e rilevante per il target employer" },
+        { ok: true, text: "Il concetto di 'welfare a misura di persona' è allineato con la customer promise Epassi" },
+        { ok: null, text: "Il tono è leggermente predicatorio — dice cosa dovrebbero fare le aziende senza connettersi a Epassi" },
+        { ok: false, text: "Assente il valore 'We deliver with purpose' — questa slide è il momento perfetto per dimostrarlo" }
+      ],
+      improvement: "Le aziende che sapranno offrire un welfare a misura di persona saranno quelle in cui i lavoratori vorranno restare.\nNoi lo costruiamo ogni giorno, insieme ai nostri clienti — boosting everyday wellbeing."
+    },
+    6: {
+      title: "CTA finale — chiusura carosello",
+      sub: "Ultima impressione, momento di conversione",
+      checks: [
+        { ok: null, text: "Il copy 'Un welfare che funziona quando serve davvero' è onesto ma poco energizzante" },
+        { ok: false, text: "'Vuoi saperne di più?' è una CTA debole — non allineata al profilo 'enthusiastic 70%'" },
+        { ok: false, text: "Il brand book indica per social employer: 'Make the work a better place' — questo non ci arriva" },
+        { ok: false, text: "Manca la tagline 'Boosting everyday wellbeing' — la slide finale è il posto naturale per la firma del brand" }
+      ],
+      improvement: "Il welfare che funziona è quello che le persone usano davvero, ogni giorno.\nBoosting everyday wellbeing — scopri come Epassi lo rende possibile nella tua azienda."
+    }
+  };
+
+  function selectSlide(n) {
+    document.querySelectorAll('.slide-card').forEach(function(c) { c.classList.remove('selected'); });
+    document.getElementById('sc' + n).classList.add('selected');
+    var d = slideData[n];
+    var checksHtml = d.checks.map(function(c) {
+      var cls = c.ok === true ? 'insight-ok' : c.ok === false ? 'insight-ko' : 'insight-warn';
+      var icon = c.ok === true ? '&#10003;' : c.ok === false ? '&#9888;' : '&#9679;';
+      return '<div class="insight ' + cls + '"><span class="insight-icon">' + icon + '</span>' + c.text + '</div>';
+    }).join('');
+    var improvementHtml = d.improvement
+      ? '<div class="improvement-box"><div class="improvement-label">Versione con context layer</div><div class="improvement-text">' + d.improvement.replace(/\n/g, '<br>') + '</div></div>'
+      : '<div class="insight insight-ok" style="margin-top:10px;"><span class="insight-icon">&#10003;</span> Questa slide è già ben allineata al brand — nessuna riscrittura necessaria.</div>';
+    document.getElementById('slide-detail-area').innerHTML =
+      '<div class="slide-detail">' +
+        '<div class="slide-detail-header">' +
+          '<div class="slide-badge">' + n + '</div>' +
+          '<div><div class="slide-detail-title">' + d.title + '</div><div class="slide-detail-sub">' + d.sub + '</div></div>' +
+        '</div>' +
+        checksHtml + improvementHtml +
+      '</div>';
+    document.getElementById('slide-detail-area').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function showAct(n) {
+    document.querySelectorAll('.act').forEach(function(a) { a.classList.remove('visible'); });
+    document.querySelectorAll('.act-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.getElementById('act' + n).classList.add('visible');
+    document.querySelectorAll('.act-btn')[n-1].classList.add('active');
+  }
+</script>
+</body>
+</html>
